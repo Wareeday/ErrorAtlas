@@ -1,0 +1,51 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>ErrorAtlas • Find a fix</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;width:min(1110px,92%);background:#f8f8f3;color:#172e29;font:16px Arial,sans-serif}header,nav,.row,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{padding:22px 0;justify-content:space-between}strong{font-size:22px;letter-spacing:-1px}button,a{cursor:pointer;border:none;background:none;font:600 14px Arial;color:inherit;padding:11px 15px;border-radius:9px;text-decoration:none}button:hover,a:hover,.on{background:#dce9df}.dark{background:#173e34;color:white}.dark:hover{background:#28624e}
+main{position:relative;overflow:hidden;background:#103d34;color:white;border-radius:22px;padding:48px 5%}svg{position:absolute;right:-30px;top:0;height:100%;pointer-events:none}article{position:relative}small{font: bold 12px monospace;letter-spacing:1.4px;color:#cafa89}h1{font-size:clamp(35px,5vw,62px);letter-spacing:-.055em;margin:16px 0 8px}p{line-height:1.55;margin:8px 0 20px}main p{color:#d6e7df}input,textarea{font:inherit;padding:17px;border:1px solid #cedad1;border-radius:11px;width:100%;background:white}input{max-width:610px}nav{margin:28px 0 14px;gap:4px}#count{margin-left:auto;color:#576a61;font-size:14px}section{background:white;border:1px solid #dde3db;padding:20px;border-radius:14px;margin:10px 0}section button{flex:1;text-align:left;font:600 15px monospace;overflow-wrap:anywhere;min-width:170px}b{background:#e5f3e5;padding:7px;border-radius:6px;font-size:13px;width:90px;text-align:center}section a{color:#326851}dialog{width:min(580px,94%);border:none;border-radius:18px;padding:27px;color:inherit}dialog::backdrop{background:#06241c99}h2,pre{overflow-wrap:anywhere}pre{white-space:pre-wrap;background:#123c33;color:#dafaab;padding:18px;border-radius:10px}footer{padding:22px 0 50px;color:#53665c}textarea{height:220px} @media(max-width:900px){svg{opacity:.18}main{padding:32px 6%}section{gap:4px;padding:12px}section button{min-width:100%}header button{padding:10px 7px}}
+</style>
+<header><strong>◈ ErrorAtlas</strong><div><button id=mode>First issues</button><button class=dark id=add>＋ Share a fix</button></div></header>
+<main><svg viewBox="0 0 420 320" aria-hidden=true><g id=lines fill=none stroke="#83bf90" opacity=".52"></g><path d="M96 269 Q42 161 198 190 T273 83" stroke="#e6ffac" stroke-width="3" fill="none" stroke-dasharray="6 7"/><circle cx="96" cy="269" r="7" fill="white"/><path fill="#cefc86" d="M273 92 Q214 33 273 26 Q332 33 273 92"/><circle cx="273" cy="52" r="10" fill="#103d34"/></svg>
+<article><small>FIELD GUIDE / 01</small><h1>What broke?</h1><p id=intro>Find a fix, then leave a tip for the next person.</p><input type=search aria-label="Search errors and tasks" placeholder="⌕   Search an error, like EADDRINUSE or TS2322"></article></main>
+<nav></nav><div id=list></div><footer>Search stays in your browser. Remove secrets and personal details before sharing logs.</footer>
+<dialog><button style="float:right" onclick="this.parentElement.close()">Close ×</button><div id=body></div></dialog>
+<script src="entries.js"></script><script>
+const $=s=>document.querySelector(s), modal=$('dialog'), search=$('input')
+let stack='All', tasks=false
+for(let i=0;i<24;i++) $('#lines').innerHTML+='<ellipse transform="rotate(-34 250 175)" cx="250" cy="175" rx="'+(45+i*12)+'" ry="'+(20+i*7)+'"/>'
+function render(){
+ $('nav').innerHTML=['All',...new Set(entries.map(e=>e[0]))].map(s=>'<button class="'+(stack===s?'on':'')+'">'+s+'</button>').join('')+'<span id=count aria-live=polite></span>'
+ $('nav').onclick=e=>{if(e.target.matches('button')){stack=e.target.textContent;render()}}
+ const results=entries.filter(e=>(stack==='All'||stack===e[0])&&search.value.toLowerCase().trim().split(/\s+/).every(w=>e.join(' ').toLowerCase().includes(w)))
+ $('#count').textContent=results.length+' matches'
+ $('#list').replaceChildren()
+ for(const entry of results){
+ const row=document.createElement('section')
+ row.innerHTML='<b></b><button></button><a target="_blank" rel="noopener">GitHub issues ↗</a>'
+ row.children[0].textContent=entry[0]
+ row.children[1].textContent=entry[tasks?6:1]+'  →'
+ row.children[1].onclick=()=>detail(entry)
+ row.children[2].href='https://github.com/issues?q='+encodeURIComponent('is:issue is:open no:assignee label:"good first issue" archived:false '+(entry[7]?'language:'+entry[7]:'git in:title')+(entry[0]==='React'?' react in:title':''))
+ $('#list').append(row)}
+ if(!results.length) $('#list').innerHTML='<p>No match yet. Try a shorter phrase or share what worked for you.</p><button class=dark onclick="draft()">Share a fix</button>'
+}
+function detail(e){
+ $('#body').innerHTML='<b></b><h2></h2><p></p><h3>Try this</h3><p></p><pre></pre><h3>How to check</h3><p></p><h3>Your first contribution</h3><p></p><button class=dark>Draft an improvement</button>'
+ $('#body').querySelectorAll('b,h2,p,pre').forEach((el,i)=>el.textContent=e[i])
+ $('#body button').onclick=()=>draft(e)
+ modal.showModal()
+}
+function draft(e){
+ $('#body').innerHTML='<h2>Share what worked</h2><p>One tested example is enough. Edit your draft, then download it for a GitHub issue or pull request.</p><textarea aria-label="Contribution draft"></textarea><p>Nothing gets posted automatically.</p><button class=dark>Download Markdown ↓</button>'
+ $('textarea').value=['# '+(e?e[1]:'Error message'),e?e[6]:'What went wrong?', '## Environment and version','## Steps to reproduce','## What fixed it','## How I checked'].join('\n\n')
+ $('#body button').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('textarea').value],{type:'text/markdown'}));a.download='fix.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+ if(!modal.open)modal.showModal()
+}
+$('#add').onclick=()=>draft()
+$('#mode').onclick=()=>{
+ tasks=!tasks;$('#mode').textContent=tasks?'Browse fixes':'First issues'
+ $('small').textContent=tasks?'FIRST ISSUE / 02':'FIELD GUIDE / 01'
+ $('h1').textContent=tasks?'Start with one tip.':'What broke?'
+ $('#intro').textContent=tasks?'Pick a guide to improve, or browse open issues on GitHub.':'Find a fix, then leave a tip for the next person.'
+ search.value='';stack='All';render()}
+search.oninput=render;render()
+</script></html>
